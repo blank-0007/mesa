@@ -7,7 +7,7 @@ import altair as alt
 import numpy as np
 import pandas as pd
 from altair.utils.core import infer_vegalite_type_for_pandas
-from matplotlib.colors import to_rgb
+from matplotlib.colors import to_hex, to_rgb
 
 import mesa
 from mesa.discrete_space import (
@@ -15,6 +15,13 @@ from mesa.discrete_space import (
     OrthogonalVonNeumannGrid,
 )
 from mesa.visualization.backends.abstract_renderer import AbstractRenderer
+
+def _normalize_color(color):
+    """Convert RGB/RGBA sequences to hex strings so 1D arrays and Vega accept them."""
+    if isinstance(color, (tuple, list, np.ndarray)):
+        return to_hex(color, keep_alpha=True)
+    return color
+
 
 OrthogonalGrid = OrthogonalMooreGrid | OrthogonalVonNeumannGrid
 HexGrid = mesa.discrete_space.HexGrid
@@ -197,9 +204,8 @@ class AltairBackend(AbstractRenderer):
                 size_to_collect = class_default_size
             arguments["size"].append(size_to_collect)
 
-            arguments["color"].append(
-                aps.color if aps.color is not None else style_fields.get("color")
-            )
+            color = aps.color if aps.color is not None else style_fields.get("color")
+            arguments["color"].append(_normalize_color(color))
 
             arguments["tooltip"].append(aps.tooltip)
 
@@ -228,7 +234,7 @@ class AltairBackend(AbstractRenderer):
             arguments["opacity"].append(
                 aps.alpha if aps.alpha is not None else style_fields.get("alpha")
             )
-            arguments["stroke"].append(aps.edgecolors)
+            arguments["stroke"].append(_normalize_color(aps.edgecolors))
             arguments["strokeWidth"].append(
                 aps.linewidths
                 if aps.linewidths is not None
@@ -248,6 +254,8 @@ class AltairBackend(AbstractRenderer):
                 final_data[k] = arr
             elif k in ["x", "y", "size", "order", "opacity", "strokeWidth"]:
                 final_data[k] = np.asarray(v, dtype=float)
+            elif k in ["color", "stroke"]:
+                final_data[k] = np.asarray(v, dtype=object)
             else:
                 final_data[k] = np.asarray(v)
 

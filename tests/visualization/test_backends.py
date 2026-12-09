@@ -1418,3 +1418,33 @@ def test_matplotlib_backend_image_path_marker_does_not_warn(tmp_path):
         data = _to_numpy_argument_array("marker", [str(image_path)])
 
     assert list(data) == [str(image_path)]
+
+
+def test_altair_backend_rgb_rgba_tuple_colors():
+    """Altair backend should accept RGB/RGBA tuple colors and edgecolors."""
+    model = Model(rng=42)
+    grid = OrthogonalMooreGrid((3, 3), random=model.random)
+    model.grid = grid
+    a1 = CellAgent(model)
+    a2 = CellAgent(model)
+    a3 = CellAgent(model)
+    a1.cell = grid[(0, 0)]
+    a2.cell = grid[(1, 1)]
+    a3.cell = grid[(2, 2)]
+
+    def agent_portrayal(agent):
+        if agent is a1:
+            return AgentPortrayalStyle(
+                color=(0.1, 0.2, 0.3, 1.0), edgecolors=(0.0, 0.0, 0.0)
+            )
+        if agent is a2:
+            return AgentPortrayalStyle(color=(0.0, 0.0, 1.0))
+        return AgentPortrayalStyle(color="red", edgecolors=(0.5, 0.5, 0.5, 0.5))
+
+    backend = AltairBackend(SpaceRenderer(model).space_drawer)
+    data = backend.collect_agent_data(grid, agent_portrayal)
+    assert data["color"].ndim == 1
+    assert data["stroke"].ndim == 1
+
+    chart = backend.draw_agents(data)
+    assert chart is not None
